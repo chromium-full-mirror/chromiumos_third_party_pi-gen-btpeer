@@ -1,0 +1,38 @@
+#!/bin/sh
+# Copyright 2026 The ChromiumOS Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+# Disable EEE and hardware TX segmentation/checksum offloads on RPi 4B
+# bcmgenet eth0 to prevent kernel 6.12 TX ring watchdog lockups (b/575982565).
+
+PATH="/usr/sbin:/sbin:/usr/bin:/bin:${PATH}"
+export PATH
+
+case "${IFACE:-}" in
+  eth0|--all)
+    ;;
+  *)
+    exit 0
+    ;;
+esac
+
+DRIVER_LINK="${BTPEER_ETH0_DRIVER_LINK:-/sys/class/net/eth0/device/driver}"
+if [ ! -L "${DRIVER_LINK}" ] && [ ! -e "${DRIVER_LINK}" ]; then
+  exit 0
+fi
+
+DRIVER_TARGET="$(readlink -f "${DRIVER_LINK}" 2>/dev/null || true)"
+if [ "$(basename "${DRIVER_TARGET}")" != "bcmgenet" ]; then
+  exit 0
+fi
+
+ETHTOOL_BIN="${BTPEER_ETHTOOL_BIN:-ethtool}"
+if ! command -v "${ETHTOOL_BIN}" >/dev/null 2>&1; then
+  exit 0
+fi
+
+"${ETHTOOL_BIN}" --set-eee eth0 eee off >/dev/null 2>&1 || true
+"${ETHTOOL_BIN}" -K eth0 tx off tso off >/dev/null 2>&1 || true
+
+exit 0
