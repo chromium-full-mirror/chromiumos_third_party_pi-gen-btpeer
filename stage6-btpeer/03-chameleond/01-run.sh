@@ -75,6 +75,13 @@ echo "Using chameleond bundle '${CHAMELEOND_BUNDLE_PATH}'"
 BTSOCKET_SRC_DOCKER_DIR="${CHROMIUMOS_DOCKER_DIR}/src/platform/btsocket"
 BTSOCKET_COMMIT=$(cd "${BTSOCKET_SRC_DOCKER_DIR}" && git config --global --add safe.directory "${BTSOCKET_SRC_DOCKER_DIR}" && git rev-parse --short HEAD)
 
+echo "Updating build info"
+BUILD_INFO_JSON=$(cat "${ROOTFS_DIR}/${BUILD_INFO_FILE_PATH:?}")
+BUILD_INFO_JSON=$(jq '."sources"."https://chromium.googlesource.com/chromiumos/platform/chameleon" = $val' --arg val "${CHAMELEON_COMMIT}" <<< "${BUILD_INFO_JSON}")
+BUILD_INFO_JSON=$(jq '."sources"."https://chromium.googlesource.com/chromiumos/platform/btsocket" = $val' --arg val "${BTSOCKET_COMMIT}" <<< "${BUILD_INFO_JSON}")
+echo "${BUILD_INFO_JSON}" > "${ROOTFS_DIR}/${BUILD_INFO_FILE_PATH}"
+echo -e "Current Build info:\n${BUILD_INFO_JSON}"
+
 # Check if already installed with same commits, BlueZ version, and dependency specs
 BLUEZ_VERSION_FILE="${ROOTFS_DIR}/etc/chromiumos/bluez_version"
 BLUEZ_VERSION_TAG=""
@@ -133,13 +140,6 @@ rsync -a "${BTSOCKET_SRC_DOCKER_DIR}/" "${BTSOCKET_ROOTFS_DIR}/" --exclude .git 
 install -d "${ROOTFS_DIR}/usr/share/doc/btsocket"
 install -m 0644 "${BTSOCKET_SRC_DOCKER_DIR}/LICENSE" "${ROOTFS_DIR}/usr/share/doc/btsocket/copyright"
 echo "Successfully copied ChromeOS btsocket source to rootfs"
-
-echo "Updating build info"
-BUILD_INFO_JSON=$(cat "${ROOTFS_DIR}/${BUILD_INFO_FILE_PATH:?}")
-BUILD_INFO_JSON=$(jq '."sources"."https://chromium.googlesource.com/chromiumos/platform/chameleon" = $val' --arg val "${CHAMELEON_COMMIT}" <<< "${BUILD_INFO_JSON}")
-BUILD_INFO_JSON=$(jq '."sources"."https://chromium.googlesource.com/chromiumos/platform/btsocket" = $val' --arg val "${BTSOCKET_COMMIT}" <<< "${BUILD_INFO_JSON}")
-echo "${BUILD_INFO_JSON}" > "${ROOTFS_DIR}/${BUILD_INFO_FILE_PATH}"
-echo -e "Current Build info:\n${BUILD_INFO_JSON}"
 
 prepare_bluetooth_grpc_chameleon
 

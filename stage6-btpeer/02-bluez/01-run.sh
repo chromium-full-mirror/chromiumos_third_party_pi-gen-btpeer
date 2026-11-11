@@ -32,6 +32,13 @@ else
   FULL_BLUEZ_VERSION="${BLUEZ_LOCAL_VERSION}"
 fi
 
+if [ -n "${BUILD_INFO_FILE_PATH}" ] && [ -f "${ROOTFS_DIR}/${BUILD_INFO_FILE_PATH}" ]; then
+  echo "Updating build info with BlueZ version"
+  BUILD_INFO_JSON=$(cat "${ROOTFS_DIR}/${BUILD_INFO_FILE_PATH}")
+  BUILD_INFO_JSON=$(jq '."sources"."https://git.kernel.org/pub/scm/bluetooth/bluez.git" = $val' --arg val "${FULL_BLUEZ_VERSION}" <<< "${BUILD_INFO_JSON}")
+  echo "${BUILD_INFO_JSON}" > "${ROOTFS_DIR}/${BUILD_INFO_FILE_PATH}"
+fi
+
 # Check if already installed
 INSTALLED_VERSION_FILE="${ROOTFS_DIR}/etc/chromiumos/bluez_version"
 if [ -f "${INSTALLED_VERSION_FILE}" ]; then
@@ -86,10 +93,3 @@ if [ -d "patches" ]; then
 fi
 
 echo "Successfully staged BlueZ source package."
-
-if [ -n "${BUILD_INFO_FILE_PATH}" ] && [ -f "${ROOTFS_DIR}/${BUILD_INFO_FILE_PATH}" ]; then
-  echo "Updating build info with BlueZ version"
-  BUILD_INFO_JSON=$(cat "${ROOTFS_DIR}/${BUILD_INFO_FILE_PATH}")
-  BUILD_INFO_JSON=$(jq '."sources"."https://git.kernel.org/pub/scm/bluetooth/bluez.git" = $val' --arg val "${FULL_BLUEZ_VERSION}" <<< "${BUILD_INFO_JSON}")
-  echo "${BUILD_INFO_JSON}" > "${ROOTFS_DIR}/${BUILD_INFO_FILE_PATH}"
-fi

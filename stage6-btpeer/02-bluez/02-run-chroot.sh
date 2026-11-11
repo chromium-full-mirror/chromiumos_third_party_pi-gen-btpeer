@@ -70,8 +70,12 @@ fi
 
 # Upgrade the distro packages in place so reverse dependencies (pi-bluetooth,
 # pulseaudio-module-bluetooth, ...) stay satisfied, then hold them so later
-# stages or apt upgrades can not replace the patched build.
-apt-get install -y --no-install-recommends "${DEB_FILES[@]}"
+# stages or apt upgrades can not replace the patched build. Pass --reinstall
+# and --allow-change-held-packages so incremental --dev rebuilds overwrite
+# previously held packages sharing the same BLUEZ_LOCAL_VERSION when patches
+# change.
+apt-get install -y --reinstall --allow-change-held-packages \
+  --no-install-recommends "${DEB_FILES[@]}"
 apt-mark hold "${BLUEZ_DEB_PACKAGES[@]}"
 
 # Keep only the installed binary .debs and pristine source package files; drop
