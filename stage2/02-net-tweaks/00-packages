@@ -1,4 +1,3 @@
-wpasupplicant wireless-tools
-raspberrypi-net-mods
-network-manager
+ifupdown
+isc-dhcp-client
 net-tools
