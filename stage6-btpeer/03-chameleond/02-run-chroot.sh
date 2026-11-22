@@ -71,6 +71,15 @@ protoc \
           "${PANDORA_EXPERIMENTAL_DIR}"/pandora_experimental/* \
           "${BLUESHIP_DIR}"/blueship/*
 
+install -d /usr/share/doc/bluetooth-grpc
+{
+  echo "bluetooth_grpc (ChromiumOS platform/chameleon & google/bt-test-interfaces v${PANDORA_STABLE_VERSION})"
+  echo "Source: https://github.com/google/bt-test-interfaces/tree/v${PANDORA_STABLE_VERSION}"
+  echo ""
+  cat "${PANDORA_DIR}/LICENSE"
+} > /usr/share/doc/bluetooth-grpc/copyright
+chmod 0644 /usr/share/doc/bluetooth-grpc/copyright
+
 python3 -m pip install --no-deps --no-build-isolation --upgrade "${BLUETOOTH_GRPC_ROOT_DIR}"
 cd "${CHAMELEOND_DIR}"
 # add --cyclone5 to ignore installation of cryptography(2.6.1 is too old for Python3.11), will be removed after setup.py changed

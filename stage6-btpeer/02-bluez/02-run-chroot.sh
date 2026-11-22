@@ -74,8 +74,22 @@ fi
 apt-get install -y --no-install-recommends "${DEB_FILES[@]}"
 apt-mark hold "${BLUEZ_DEB_PACKAGES[@]}"
 
-# Keep the built packages for re-deploys and drop the build tree.
+# Keep only the installed binary .debs and pristine source package files; drop
+# unused subpackage .debs, -dbgsym packages, and the 86MB bluez-source .deb.
 rm -rf bluez
+for f in "${BLUEZ_SRC_ROOTFS_DIR}"/*.deb "${BLUEZ_SRC_ROOTFS_DIR}"/*.buildinfo "${BLUEZ_SRC_ROOTFS_DIR}"/*.changes; do
+  [ -e "${f}" ] || continue
+  keep=0
+  for deb_keep in "${DEB_FILES[@]}"; do
+    if [ "${f}" = "${deb_keep}" ]; then
+      keep=1
+      break
+    fi
+  done
+  if [ "${keep}" -eq 0 ]; then
+    rm -f "${f}"
+  fi
+done
 
 for pkg in "${BLUEZ_DEB_PACKAGES[@]}"; do
   installed=$(dpkg-query -W -f='${Version}' "${pkg}")

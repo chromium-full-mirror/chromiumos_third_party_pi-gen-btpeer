@@ -15,8 +15,17 @@ fi
 PHONESIM_SRC_ROOTFS_DIR="/etc/chromiumos/src/third_party/phonesim"
 (cd "${PHONESIM_SRC_ROOTFS_DIR}" &&
     ./configure --prefix=/usr &&
-    make -j$(nproc) &&
-    make install)
+    make -j"$(nproc)" &&
+    make install &&
+    make clean)
+
+install -d /usr/share/doc/ofono-phonesim
+{
+  echo "ofono-phonesim (https://www.kernel.org/pub/linux/network/ofono/)"
+  echo ""
+  cat "${PHONESIM_SRC_ROOTFS_DIR}/COPYING"
+} > /usr/share/doc/ofono-phonesim/copyright
+chmod 0644 /usr/share/doc/ofono-phonesim/copyright
 
 # Save version info
 if [ -f /tmp/phonesim_version_to_install ]; then

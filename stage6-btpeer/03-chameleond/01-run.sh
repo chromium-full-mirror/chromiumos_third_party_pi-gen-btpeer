@@ -30,7 +30,7 @@ function prepare_bluetooth_grpc_chameleon {
   PANDORA_DOWNLOAD_URL="https://github.com/google/bt-test-interfaces/archive/${PANDORA_ARCHIVE_NAME}"
 
   #	Download the pandora repo from the archive.
-  CACHE_DIR="${WORK_DIR}/cache"
+  CACHE_DIR="${WORK_DIR:?}/cache"
   mkdir -p "${CACHE_DIR}"
   PANDORA_ARCHIVE_PATH="${CACHE_DIR}/${PANDORA_ARCHIVE_NAME}"
 
@@ -63,6 +63,7 @@ if [ ! -d "${CHAMELEOND_PROJECT_DIST_DIR}" ]; then
   exit 1
 fi
 CHAMELEON_COMMIT=$(cat "${CHAMELEOND_PROJECT_DIST_DIR}"/commit)
+# shellcheck disable=SC2035
 CHAMELEOND_BUNDLE_FILENAME=$(cd "${CHAMELEOND_PROJECT_DIST_DIR}" && find * -maxdepth 1 -type f -iname "chameleond-*.tar.gz")
 CHAMELEOND_BUNDLE_PATH="${CHAMELEOND_PROJECT_DIST_DIR}/${CHAMELEOND_BUNDLE_FILENAME}"
 if [ ! -f "${CHAMELEOND_BUNDLE_PATH}" ]; then
@@ -121,12 +122,16 @@ PIPEWIRE_CONFIG_DIR="${ROOTFS_DIR}/etc/pipewire"
 install -v -o 1000 -g 1000 -d "${PIPEWIRE_CONFIG_DIR}"
 rsync --chown=1000:1000 -a "${CHAMELEON_ROOTFS_DIR}/updatable/pipewire/"* -d "${PIPEWIRE_CONFIG_DIR}"
 echo "Successfully extracted chameleond bundle to rootfs at ${CHAMELEON_ROOTFS_DIR}"
+install -d "${ROOTFS_DIR}/usr/share/doc/chameleond"
+install -m 0644 "${CHAMELEON_SRC_DOCKER_DIR}/LICENSE.txt" "${ROOTFS_DIR}/usr/share/doc/chameleond/copyright"
 
 # Copy btsocket source to rootfs (installed into venv via requirements.txt, then source is deleted).
 BTSOCKET_ROOTFS_DIR="${ROOTFS_DIR}/etc/chromiumos/src/platform/btsocket"
 echo "Copying ChromeOS btsocket source to rootfs"
 mkdir -p "${BTSOCKET_ROOTFS_DIR}"
 rsync -a "${BTSOCKET_SRC_DOCKER_DIR}/" "${BTSOCKET_ROOTFS_DIR}/" --exclude .git --exclude .idea
+install -d "${ROOTFS_DIR}/usr/share/doc/btsocket"
+install -m 0644 "${BTSOCKET_SRC_DOCKER_DIR}/LICENSE" "${ROOTFS_DIR}/usr/share/doc/btsocket/copyright"
 echo "Successfully copied ChromeOS btsocket source to rootfs"
 
 echo "Updating build info"

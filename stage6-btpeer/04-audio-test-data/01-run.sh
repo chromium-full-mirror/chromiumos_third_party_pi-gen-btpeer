@@ -33,6 +33,9 @@ function install_audio_test_data() {
   -xf "${TEST_DATA_DIR}/audio-test-data.tar.gz" -C "${TEST_DATA_DIR}" \
   --strip-components=1
   rm "${TEST_DATA_DIR}/audio-test-data.tar.gz"
+  install -d "${ROOTFS_DIR}/usr/share/doc/audio-test-data"
+  install -m 0644 "$(dirname "$0")/files/copyright" \
+    "${ROOTFS_DIR}/usr/share/doc/audio-test-data/copyright"
   echo "Successfully extracted audio data file bundle to rootfs"
 }
 
