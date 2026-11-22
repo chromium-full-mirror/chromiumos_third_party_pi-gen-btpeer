@@ -1,3 +1,7 @@
+# Copyright 2026 The ChromiumOS Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
 log (){
 	date +"[%T] $*" | tee -a "${LOG_FILE}"
 }
@@ -10,8 +14,8 @@ bootstrap(){
 	export http_proxy=${APT_PROXY}
 
 	BOOTSTRAP_ARGS+=(--arch armhf)
-	BOOTSTRAP_ARGS+=(--components "main,contrib,non-free")
-	BOOTSTRAP_ARGS+=(--keyring "${STAGE_DIR}/files/raspberrypi.gpg")
+	BOOTSTRAP_ARGS+=(--components "main")
+	BOOTSTRAP_ARGS+=(--keyring "/usr/share/keyrings/debian-archive-keyring.gpg")
 	BOOTSTRAP_ARGS+=(--exclude=info)
 	BOOTSTRAP_ARGS+=(--include=ca-certificates)
 	BOOTSTRAP_ARGS+=("$@")

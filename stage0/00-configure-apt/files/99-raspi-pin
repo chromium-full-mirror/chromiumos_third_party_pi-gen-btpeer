@@ -1,0 +1,13 @@
+# Copyright 2026 The ChromiumOS Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+Explanation: Block unallowlisted packages from archive.raspberrypi.com (including Recommends) and prefer official Debian main
+Package: *
+Pin: origin "archive.raspberrypi.com"
+Pin-Priority: -1
+
+Explanation: Allow only required Raspberry Pi boot firmware, kernel, and Bluetooth UART support packages from archive.raspberrypi.com
+Package: raspi-firmware linux-image-rpi-v7l linux-image-rpi-v8:arm64 linux-image-*-rpi-v7l linux-image-*-rpi-v8:arm64 bluez-firmware pi-bluetooth raspberrypi-sys-mods raspi-config raspi-utils raspi-utils-* raspinfo libdtovl0 libgpiolib0 kms++-utils libkms++0 rpi-eeprom
+Pin: origin "archive.raspberrypi.com"
+Pin-Priority: 500

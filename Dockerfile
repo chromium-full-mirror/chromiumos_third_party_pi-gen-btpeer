@@ -12,8 +12,8 @@ RUN apt-get -y update && \
         git vim parted \
         quilt coreutils qemu-user-static debootstrap e2fsprogs zerofree zip dosfstools \
         libarchive-tools libcap2-bin rsync grep udev xz-utils curl xxd file kmod bc\
-        binfmt-support ca-certificates fdisk gpg pigz\
-        uuid-runtime jq\
+        binfmt-support ca-certificates debian-archive-keyring fdisk gpg pigz\
+        python3 uuid-runtime jq\
     && rm -rf /var/lib/apt/lists/*
 
 COPY . /pi-gen/

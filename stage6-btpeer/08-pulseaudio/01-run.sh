@@ -10,6 +10,7 @@
 rsync -a rootfs/* "${ROOTFS_DIR}"
 
 PA_SYSTEM_DEFAULT_CONF="${ROOTFS_DIR}/etc/pulse/default.pa"
+PA_UDEV_DETECT="load-module module-udev-detect"
 PA_BT_POLICY="load-module module-bluetooth-policy"
 PA_BT_POLICY_OPTS="ag=false a2dp_source=false"
 PA_DISCOVER_MOD="load-module module-bluetooth-discover"
@@ -19,6 +20,17 @@ PA_DAEMON_CONF="${ROOTFS_DIR}/etc/pulse/daemon.conf"
 # One of the PulseAudio modules, module-bluetooth-policy, automatically loads
 # module-loopback on HSP/HFP activity. Disable loopback when switching to HFP.
 if [ -f "${PA_SYSTEM_DEFAULT_CONF}" ]; then
+  # Disable dynamic timer-based scheduling (tsched=0) on Raspberry Pi ALSA
+  # devices to prevent Broadcom snd_bcm2835 driver glitches when using stock
+  # Debian main PulseAudio.
+  udev_cond1="^[[:space:]]*${PA_UDEV_DETECT}"
+  udev_cond2="${udev_cond1}.*tsched=0"
+  if grep -q "${udev_cond1}" "${PA_SYSTEM_DEFAULT_CONF}" &&
+    ! grep -q "${udev_cond2}" "${PA_SYSTEM_DEFAULT_CONF}"; then
+    sed -i "s#^[[:space:]]*${PA_UDEV_DETECT}.*#& tsched=0#" \
+      "${PA_SYSTEM_DEFAULT_CONF}"
+  fi
+
   pat="^[[:space:]]*${PA_BT_POLICY}"
   pat="${pat}[[:space:]]\+${PA_BT_POLICY_OPTS}[[:space:]]*$"
   if ! grep -q "${pat}" "${PA_SYSTEM_DEFAULT_CONF}"; then
@@ -27,8 +39,13 @@ if [ -f "${PA_SYSTEM_DEFAULT_CONF}" ]; then
       "${PA_SYSTEM_DEFAULT_CONF}"
   fi
 
-  # Force PulseAudio to use the ofono backend for HFP.
+  # Enable autodetect_mtu=yes and force PulseAudio to use the ofono backend for HFP.
   cond1="^[[:space:]]*${PA_DISCOVER_MOD}"
+  if grep -q "${cond1}" "${PA_SYSTEM_DEFAULT_CONF}" &&
+    ! grep -q "${cond1}.*autodetect_mtu=yes" "${PA_SYSTEM_DEFAULT_CONF}"; then
+    sed -i "s#^[[:space:]]*${PA_DISCOVER_MOD}.*#& autodetect_mtu=yes#" \
+      "${PA_SYSTEM_DEFAULT_CONF}"
+  fi
   cond2="${cond1}.*headset=ofono"
   if grep -q "${cond1}" "${PA_SYSTEM_DEFAULT_CONF}" &&
     ! grep -q "${cond2}" "${PA_SYSTEM_DEFAULT_CONF}"; then
