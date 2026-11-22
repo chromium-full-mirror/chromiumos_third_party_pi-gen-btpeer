@@ -74,13 +74,20 @@ echo "Using chameleond bundle '${CHAMELEOND_BUNDLE_PATH}'"
 BTSOCKET_SRC_DOCKER_DIR="${CHROMIUMOS_DOCKER_DIR}/src/platform/btsocket"
 BTSOCKET_COMMIT=$(cd "${BTSOCKET_SRC_DOCKER_DIR}" && git config --global --add safe.directory "${BTSOCKET_SRC_DOCKER_DIR}" && git rev-parse --short HEAD)
 
-# Check if already installed with same commits and BlueZ version
+# Check if already installed with same commits, BlueZ version, and dependency specs
 BLUEZ_VERSION_FILE="${ROOTFS_DIR}/etc/chromiumos/bluez_version"
 BLUEZ_VERSION_TAG=""
 if [ -f "${BLUEZ_VERSION_FILE}" ]; then
   BLUEZ_VERSION_TAG="_$(cat "${BLUEZ_VERSION_FILE}")"
 fi
-CHAMELEOND_BUILD_ID="${CHAMELEON_COMMIT}_${BTSOCKET_COMMIT}${BLUEZ_VERSION_TAG}"
+SCRIPT_DIR="$(dirname "$0")"
+CHAMELEOND_DEPS_HASH=$(
+  sha256sum \
+    "${SCRIPT_DIR}/00-packages" \
+    "${SCRIPT_DIR}/rootfs/etc/chromiumos/src/platform/chameleon/requirements.txt" \
+    | sha256sum | cut -c1-12
+)
+CHAMELEOND_BUILD_ID="${CHAMELEON_COMMIT}_${BTSOCKET_COMMIT}${BLUEZ_VERSION_TAG}_${CHAMELEOND_DEPS_HASH}"
 
 INSTALLED_COMMITS_FILE="${ROOTFS_DIR}/etc/chromiumos/chameleond_installed_commits"
 if [ -f "${INSTALLED_COMMITS_FILE}" ]; then

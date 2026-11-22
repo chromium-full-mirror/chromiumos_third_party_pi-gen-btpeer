@@ -1,6 +1,1 @@
-cryptography==42.0.5
 /etc/chromiumos/src/platform/btsocket
-
-google-api-python-client
-grpcio
-grpcio-tools

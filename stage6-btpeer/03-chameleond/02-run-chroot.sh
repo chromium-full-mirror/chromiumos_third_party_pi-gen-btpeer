@@ -15,17 +15,19 @@ CHAMELEOND_VENV="${CHAMELEOND_DIR}/venv"
 BTSOCKET_DIR="/etc/chromiumos/src/platform/btsocket"
 
 echo "Creating chameleond venv at '${CHAMELEOND_VENV}'"
+rm -rf "${CHAMELEOND_VENV}"
 python3 -m venv "${CHAMELEOND_VENV}" --system-site-packages
 
 echo "Entering chameleond venv"
+# shellcheck source=/dev/null
 source "${CHAMELEOND_VENV}/bin/activate"
 
 echo "Installed Python runtime:"
 python3 --version
 python3 -m pip --version
 
-echo "Installing chameleond python dependencies..."
-python3 -m pip install -r "${CHAMELEOND_DIR}/requirements.txt"
+echo "Installing chameleond local python dependencies..."
+python3 -m pip install --no-deps --no-build-isolation -r "${CHAMELEOND_DIR}/requirements.txt"
 
 echo "Removing ChromeOS btsocket python source from rootfs..."
 rm -r "${BTSOCKET_DIR}"
@@ -58,7 +60,9 @@ PANDORA_DIR="${BLUETOOTH_GRPC_ROOT_DIR}/bt-test-interfaces-${PANDORA_STABLE_VERS
 PANDORA_EXPERIMENTAL_DIR="${BLUETOOTH_GRPC_ROOT_DIR}/pandora-experimental-${PANDORA_EXPERIMENTAL_VERSION}"
 BLUESHIP_DIR="${BLUETOOTH_GRPC_ROOT_DIR}/blueship-${BLUESHIP_VERSION}"
 
-python3 -m grpc_tools.protoc \
+chmod +x "${BLUETOOTH_GRPC_ROOT_DIR}/protoc-gen-custom_grpc"
+protoc \
+          -I/usr/include \
           -I"${PANDORA_DIR}" -I"${PANDORA_EXPERIMENTAL_DIR}" -I"${BLUESHIP_DIR}"\
           --plugin=protoc-gen-grpc="${BLUETOOTH_GRPC_ROOT_DIR}"/protoc-gen-custom_grpc \
           --python_out="${BLUETOOTH_GRPC_ROOT_DIR}"/python \
@@ -67,10 +71,11 @@ python3 -m grpc_tools.protoc \
           "${PANDORA_EXPERIMENTAL_DIR}"/pandora_experimental/* \
           "${BLUESHIP_DIR}"/blueship/*
 
-python3 -m pip install --upgrade "${BLUETOOTH_GRPC_ROOT_DIR}"
+python3 -m pip install --no-deps --no-build-isolation --upgrade "${BLUETOOTH_GRPC_ROOT_DIR}"
 cd "${CHAMELEOND_DIR}"
 # add --cyclone5 to ignore installation of cryptography(2.6.1 is too old for Python3.11), will be removed after setup.py changed
 python3 setup.py install -f --grpc --cyclone5 --install-scripts="${CHAMELEOND_DIR}"
+rm -rf /root/.cache/pip
 
 # Save version info
 if [ -f /tmp/chameleond_commits_to_install ]; then
