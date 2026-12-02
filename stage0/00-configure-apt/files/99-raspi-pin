@@ -7,6 +7,7 @@ Package: *
 Pin: origin "archive.raspberrypi.com"
 Pin-Priority: -1
 
+# Keep kernel version pin in sync with stage0/02-firmware/01-packages.
 Explanation: Allow only pinned versions of required Raspberry Pi boot firmware, kernel, and Bluetooth UART support packages from archive.raspberrypi.com
 Package: linux-image-rpi-v7l linux-image-rpi-v8:arm64 linux-image-*-rpi-v7l linux-image-*-rpi-v8:arm64
 Pin: version 1:6.12.115-1+rpt1

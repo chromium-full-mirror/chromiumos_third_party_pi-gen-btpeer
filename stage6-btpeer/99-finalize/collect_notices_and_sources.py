@@ -15,8 +15,11 @@ import re
 import shutil
 import sys
 import tarfile
+import urllib.error
 import urllib.request
 
+
+RASPI_ARCHIVE_BASE_URL = "https://archive.raspberrypi.com/debian"
 
 ALLOWED_NONFREE_PACKAGES = frozenset({"bluez-firmware", "raspi-firmware"})
 
@@ -189,6 +192,61 @@ def parse_raspi_sources_index(
                         {"directory": directory, "files": files},
                     )
     return sources
+
+
+def fetch_raspi_pool_dsc_meta(src_name: str, src_ver: str) -> dict | None:
+    """Fallback to fetching pinned source metadata directly from pool .dsc."""
+    prefix = src_name[:4] if src_name.startswith("lib") else src_name[0]
+    directory = f"pool/main/{prefix}/{src_name}"
+    ver_no_epoch = src_ver.split(":", 1)[1] if ":" in src_ver else src_ver
+    dsc_name = f"{src_name}_{ver_no_epoch}.dsc"
+    url = f"{RASPI_ARCHIVE_BASE_URL}/{directory}/{dsc_name}"
+    try:
+        with urllib.request.urlopen(url, timeout=60) as resp:
+            raw = resp.read()
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        print(
+            f"Warning: failed to fetch RPi pool .dsc fallback {url}: {exc}",
+            file=sys.stderr,
+        )
+        return None
+    text = raw.decode("utf-8", errors="replace")
+    files = [
+        {
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "size": len(raw),
+            "name": dsc_name,
+        }
+    ]
+    in_sha256 = False
+    for line in text.splitlines():
+        if line.startswith("Checksums-Sha256:"):
+            in_sha256 = True
+            continue
+        if in_sha256:
+            if not line or not line[0].isspace():
+                break
+            parts = line.strip().split()
+            if len(parts) >= 3:
+                fname = parts[2]
+                if "/" in fname or fname in (".", ".."):
+                    raise RuntimeError(
+                        f"Invalid filename in .dsc {url}: {fname!r}"
+                    )
+                files.append(
+                    {
+                        "sha256": parts[0],
+                        "size": int(parts[1]),
+                        "name": fname,
+                    }
+                )
+    if len(files) < 2:
+        return None
+    print(
+        f"Using RPi pool .dsc fallback for {src_name}={src_ver} "
+        f"({url}, {len(files)} files)"
+    )
+    return {"directory": directory, "files": files}
 
 
 def audit_and_collect(
@@ -389,8 +447,10 @@ def audit_and_collect(
         if meta is None and ":" in src_ver:
             meta = raspi_sources_idx.get((src_name, src_ver.split(":", 1)[1]))
         if meta is None:
+            meta = fetch_raspi_pool_dsc_meta(src_name, src_ver)
+        if meta is None:
             raise RuntimeError(
-                "Could not find source entry in RPi Sources index for "
+                "Could not find source entry in RPi Sources index or pool for "
                 f"{src_name}={src_ver} (binaries: {bin_pkgs})"
             )
         pkg_cache_dir = apt_src_cache / src_name
@@ -405,8 +465,7 @@ def audit_and_collect(
                 continue
             dest = pkg_cache_dir / fname
             if not dest.is_file() or sha256_file(dest) != fmeta["sha256"]:
-                base_url = "http://archive.raspberrypi.com/debian"
-                url = f"{base_url}/{meta['directory']}/{fname}"
+                url = f"{RASPI_ARCHIVE_BASE_URL}/{meta['directory']}/{fname}"
                 print(f"Downloading RPi corresponding source {url} ...")
                 tmp_dest = dest.with_name(f"{dest.name}.tmp")
                 try:

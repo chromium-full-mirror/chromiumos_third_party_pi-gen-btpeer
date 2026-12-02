@@ -1,4 +1,5 @@
 initramfs-tools
 raspi-firmware
-linux-image-rpi-v7l
-linux-image-rpi-v8
+# Keep in sync with kernel version pin in stage0/00-configure-apt/files/99-raspi-pin.
+linux-image-6.12.115+rpt-rpi-v7l
+linux-image-6.12.115+rpt-rpi-v8:arm64
