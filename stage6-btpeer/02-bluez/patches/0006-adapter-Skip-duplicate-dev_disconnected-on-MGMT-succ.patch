@@ -1,0 +1,58 @@
+From: Bob Wang <bobwang@google.com>
+Date: Mon, 7 Dec 2026 08:50:00 +0000
+Subject: [PATCH] adapter: Skip duplicate dev_disconnected() on MGMT_STATUS_SUCCESS
+
+On Linux 6.12, mgmt_device_disconnected() in net/bluetooth/mgmt.c always
+broadcasts MGMT_EV_DEVICE_DISCONNECTED (0x000c) to all MGMT sockets
+including bluetoothd (sk == NULL) when HCI_EV_DISCONN_COMPLETE arrives,
+while MGMT_OP_DISCONNECT (0x0014) finishes asynchronously via
+hci_cmd_sync ~34-55 ms later.
+
+In BlueZ 5.66, disconnect_complete() unconditionally calls
+dev_disconnected() even when status == MGMT_STATUS_SUCCESS. With
+LEAdvertisingManager1 re-enabling LE advertising immediately on
+disconnect, a bonded DUT (Floss) can auto-reconnect
+(MGMT_EV_DEVICE_CONNECTED, 0x000b) before command 0x0014 complete
+arrives. The duplicate dev_disconnected() then removes the newly
+established connection from adapter->connections and sets
+org.bluez.Device1.Connected = False while the LE ACL/ATT link remains
+live, causing subsequent Disconnect() calls to become no-ops.
+
+Return immediately on MGMT_STATUS_SUCCESS (relying on the
+MGMT_EV_DEVICE_DISCONNECTED event already processed by
+disconnected_callback()), while preserving dev_disconnected() fallback
+cleanup for MGMT_STATUS_NOT_CONNECTED.
+
+BUG=b:594206797
+---
+ src/adapter.c | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+--- a/src/adapter.c
++++ b/src/adapter.c
+@@ -8373,14 +8373,23 @@ static void disconnect_complete(uint8_t status, uint16_t length,
+ 	const struct mgmt_rp_disconnect *rp = param;
+ 	struct btd_adapter *adapter = user_data;
+ 
++	/* On Linux 6.12 (hci_cmd_sync), mgmt_device_disconnected() always
++	 * emits MGMT_EV_DEVICE_DISCONNECTED to bluetoothd before
++	 * MGMT_OP_DISCONNECT completes. Calling dev_disconnected() again on
++	 * MGMT_STATUS_SUCCESS races with immediate LE auto-reconnect and
++	 * wipes out the new connection.
++	 */
++	if (status == MGMT_STATUS_SUCCESS)
++		return;
++
+ 	if (status == MGMT_STATUS_NOT_CONNECTED) {
+ 		btd_warn(adapter->dev_id,
+ 				"Disconnecting failed: already disconnected");
+-	} else if (status != MGMT_STATUS_SUCCESS) {
++	} else {
+ 		btd_error(adapter->dev_id,
+ 				"Failed to disconnect device: %s (0x%02x)",
+ 						mgmt_errstr(status), status);
+ 		return;
+ 	}
+ 
+ 	if (length < sizeof(*rp)) {
+-- 
