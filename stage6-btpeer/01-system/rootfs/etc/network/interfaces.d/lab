@@ -11,6 +11,11 @@ auto lo
 iface lo inet loopback
 
 # Ethernet should be on and use lab dhcp.
+# Disable RFC 4361 DHCPv4 DUID (-i) via "client no" so dhclient does not send a
+# per-rootfs timestamped Option 61 Client-Identifier, keeping dynamic DHCP
+# leases (e.g. CorpDHCP on local office setups) matched by MAC across A/B
+# partition switches and reflashes.
 auto eth0
 iface eth0 inet dhcp
+    client no
 allow-hotplug eth0
